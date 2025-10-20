@@ -1,16 +1,26 @@
-# iLearn — Веб-приложение для онлайн-обучения
+# I-network — Веб-приложение для торговой сети электроники
 
 ## Описание:
 
-**iLearn** — это веб-приложение для онлайн-обучения, разработанное с использованием Django и Celery. Оно предоставляет
-функциональность для управления курсами, подписками и отправки уведомлений пользователям.
+**I-network** — это онлайн-платформа, разработанное с использованием Django. Она предоставляет
+функциональность для управления продажамами товаров (электроники).
+
+## Технологии
+- Django 5.2+
+- Django REST Framework 3.15+
+- PostgreSQL
+- Redis (django-redis) 
+- drf-yasg
+- djangorestframework-simplejwt 
+- django-filter — фильтрация
+- dotenv — переменные окружения
 
 ## Установка:
 
 1. Клонируйте репозиторий:
 
 ```
-clone -b develop https://github.com/Rapunzel-Chan/ilearn.git
+clone -b develop https://github.com/Rapunzel-Chan/i-network
 ```
 
 2. Установите зависимости:
@@ -24,7 +34,7 @@ pip install -r requirements.txt
 1. Переключитесь на проект:
 
 ```
-cd ilearn
+cd i-network
 ```
 
 2. Создайте виртуальное окружение:
@@ -56,8 +66,7 @@ python manage.py migrate
 5. Создайте суперпользователя и группу менеджеров:
 
 ```
-python manage.py csu
-python manage.py create_groups
+python manage.py createsuperuser
 ```
 
 6. Запустите сервер:
@@ -66,175 +75,99 @@ python manage.py create_groups
 python manage.py runserver
 ```
 
-7. Запустите Celery:
-
-```
-celery -A config beat --loglevel=info
-celery -A config worker --loglevel=info
-```
-
-## Тестирование:
-
-Для запуска тестов напишите:
-
-```
-python manage.py test
-```
-
 ## Администирирование:
 
 Перейдите по адресу http://localhost:8000/admin и войдите с учётной записью суперпользователя.
 
-- **Управление периодическими задачами**
+## Функционал
 
-В разделе Periodic Tasks Вы можете:
+- Модель `NetworkElement` — иерархия из трёх уровней (завод, розничная сеть, ИП).
+- Модель `Product` — продукты (название, модель, дата релиза).
+- Связь `NetworkElement.products` (ManyToMany).
+- Поле `supplier` — FK на `NetworkElement` (может быть `NULL`).
+- Поле `debt` — задолженность с точностью до копеек. Через API поле `debt` **нельзя** изменить (read_only).
+- Автоматическое заполнение `created_at`.
+- Валидация структуры иерархии (только уровни 0,1,2).
+- Админ-панель:
+  - список полей, фильтр по городу,
+  - action для очистки задолженности,
+  - ссылка на поставщика в карточке (корректно строится через `reverse`).
+- API на DRF:
+  - CRUD для `Product` и `NetworkElement`;
+  - фильтрация по `country` (`?country=...`);
+  - поиск по `city` (`?search=...`);
+  - пагинация (PageNumberPagination, `page_size` по умолчанию 10, можно `?page_size=...`);
+  - права доступа: доступ к API только у активных сотрудников (is_active и is_staff).
+- Токенная аутентификация (JWT) через `djangorestframework-simplejwt`.
+- Документация API: Swagger (drf-yasg) и Redoc.
+- Кэширование GET-запросов списка и retrieve (декораторы `cache_page` + `vary_on_headers('Authorization')`).
 
--Создавать новые периодические задачи.
 
--Настроить расписание задач с использованием интервалов, cron-выражений или точных временных меток.
+## Документация API 
+| Тип документации | URL                                           |
+| ---------------- | --------------------------------------------- |
+| Swagger UI       | [`/swagger/`](http://127.0.0.1:8000/swagger/) |
+| ReDoc            | [`/redoc/`](http://127.0.0.1:8000/redoc/)     |
+| JSON/YAML схема  | `/swagger.json`, `/swagger.yaml`              |
 
-- **Управление задачами**
+## Аутентификация
+Аутентификация реализована через JWT (JSON Web Tokens) с помощью djangorestframework-simplejwt.
 
-В разделе Tasks Вы можете:
+| Endpoint              | Метод  | Описание                        |
+| --------------------- | ------ | ------------------------------- |
+| `/api/token/`         | `POST` | Получить токен по логину/паролю |
+| `/api/token/refresh/` | `POST` | Обновить access-токен           |
 
--Просматривать список всех задач.
 
--Проверять статус выполнения задач.
+## Эндпоинты
+
+- Продукты /api/products/
+
+| Метод    | Endpoint              | Описание              |
+| -------- | --------------------- | --------------------- |
+| `GET`    | `/api/products/`      | Список всех продуктов |
+| `POST`   | `/api/products/`      | Создать новый продукт |
+| `GET`    | `/api/products/{id}/` | Получить один продукт |
+| `PUT`    | `/api/products/{id}/` | Обновить продукт      |
+| `DELETE` | `/api/products/{id}/` | Удалить продукт       |
+
+- Элементы сети /api/network/
+
+| Метод    | Endpoint             | Описание                                |
+| -------- | -------------------- | --------------------------------------- |
+| `GET`    | `/api/network/`      | Получить список элементов сети          |
+| `POST`   | `/api/network/`      | Создать элемент сети                    |
+| `GET`    | `/api/network/{id}/` | Получить элемент сети                   |
+| `PUT`    | `/api/network/{id}/` | Обновить элемент (без изменения `debt`) |
+| `DELETE` | `/api/network/{id}/` | Удалить элемент                         |
+
+- Фильтрация и поиск
+
+| Параметр    | Пример                         | Описание             |
+| ----------- | ------------------------------ | -------------------- |
+| `country`   | `/api/network/?country=Russia` | Фильтрация по стране |
+| `search`    | `/api/network/?search=Moscow`  | Поиск по городу      |
+| `page`      | `/api/network/?page=2`         | Пагинация            |
+| `page_size` | `/api/network/?page_size=20`   | Размер страницы      |
+
+
+## Права доступа
+Все API-эндпоинты доступны только активным сотрудникам (is_active=True и is_staff=True).
+Обычные пользователи без этих флагов получат 403 Forbidden.
+
+## Кэширование
+- Список элементов сети (GET /api/network/) кэшируется на 15 минут.
+
+- Детальные запросы (GET /api/network/{id}/) — на 5 минут.
+
+- Кэш различается по заголовку Authorization, чтобы разные пользователи не видели чужие данные.
+
+- После изменений (update) кэш автоматически очищается.
+
 
 ## Сокрытие чувствительных данных
 
 Список переменных окружений находится в .env.example. Заполните данные для правильной работы приложения.
-
-## Запуск и проверка сервисов приложения в Docker-контейнере
-
-
-1. Установите Docker и Docker Compose.
-2. Убедитесь, что в корне проекта есть: `Dockerfile`, `docker-compose.yml`, `.env.example`
-3. Создайте .env и заполните необходимые значения
-4. Запустите всю систему:
-```
-docker compose up -d --build
-```
-5. Поднимите базовые сервисы и проверьте статус и их "здоровье", соберите статику:
-```
-docker compose -f docker-compose.prod.yml up static_collector
-docker-compose up -d db redis
-docker-compose ps
-```
-
-6. Выполните миграции для полноценной работы beat и создайте суперпользователя:
-```
-docker compose exec backend python manage.py createsuperuser
-docker-compose run --rm backend python manage.py migrate
-```
-
-7. Поднимите все сервисы:
-```
-docker-compose up -d backend celery beat
-```
-
-8. Проверьте логи по сервисам:
-```
-docker-compose -f logs backend
-docker-compose -f logs celery
-docker-compose -f logs beat
-```
-
-## Deploy и проверка сервисов приложения на Yandex.Cloud:
-
-1. Подготовьте сервер (Yandex Cloud / Ubuntu 22.04):
-```
-ssh ubuntu@SERVER_IP
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y python3 python3-pip python3-venv docker.io docker-compose-plugin git ufw
-sudo ufw allow OpenSSH
-sudo ufw allow 80
-sudo ufw allow 443
-sudo ufw enable
-sudo ufw status
-```
-
-2. Настройте SSH-ключи для GitHub Actions:
-
-Локально:
-```
-ssh-keygen -t ed25519 -C "deploy@ilearn" -f ~/.ssh/ilearn_deploy
-```
-На сервере:
-```
-ssh-copy-id -i ~/.ssh/ilearn_deploy.pub ubuntu@SERVER_IP
-ssh -i ~/.ssh/ilearn_deploy ubuntu@SERVER_IP
-```
-
-3. Склонируйте проект:
-```
-git clone https://github.com/<your-username>/I-learn.git
-cd I-learn
-```
-
-4. Подготовьте переменные окружения:
-```
-cp .env.example .env
-base64 --wrap=0 .env > env.b64 **либо** certutil -encode .env env.b64
-Get-Content env.b64 | Select-Object -Skip 1 | Select-Object -SkipLast 1 | Out-File -Encoding ascii env_clean.b64
-```
-
-5. Соберите статику:
-```
-docker compose -f docker-compose.prod.yml up static_collector
-```
-
-6. Зайдите в Repo → Settings → Secrets → Actions и добавьте:
-
-| Secret             | Значение                             |
-|--------------------|--------------------------------------|
- ENV_FILE	          | содержимое env.b64 или env_clean.b64 |
-| SERVER_IP          | 	IP сервера                          |
-| SERVER_USER        | 	ubuntu или другой пользователь      |
-| SERVER_SSH_KEY     | 	приватный ключ ilearn_deploy        |
-| DOCKERHUB_USERNAME | 	твой Docker Hub username            |
-| DOCKERHUB_TOKEN    |Access Token из Docker Hub |
-
-7. Подготовьте Systemd Unit для Docker Compose и вставьте данные из deploy/systemd/ilearn.service:
-```
-sudo nano /etc/systemd/system/ilearn.service
-sudo systemctl daemon-reload
-sudo systemctl enable ilearn
-sudo systemctl start ilearn
-sudo systemctl status ilearn
-```
-
-8. Подготовьте Nginx и вставьте данные из deploy/nginx/default.conf:
-```
-sudo nano /etc/nginx/sites-available/ilearn.conf
-sudo ln -s /etc/nginx/sites-available/ilearn.conf /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl restart nginx
-curl http://localhost
-```
-
-9. Запустите GitHub Actions Workflow (.github/workflows/deploy.yml):
-```
-script: |
-  set -eux
-  cd /home/${{ secrets.SERVER_USER }}/I-learn
-  printf '%s' "${{ secrets.ENV_FILE }}" | base64 -d > .env
-  docker compose --env-file .env -f docker-compose.prod.yml pull
-  docker compose --env-file .env -f docker-compose.prod.yml up -d --remove-orphans
-  docker compose --env-file .env -f docker-compose.prod.yml exec -T backend python manage.py migrate --noinput
-  docker compose --env-file .env -f docker-compose.prod.yml exec -T backend python manage.py collectstatic --noinput
-```
-
-10. Проверьте работу всего deploy:
-
-На сервере:
-```
-docker ps
-```
-В браузере:
-```
-http://158.160.197.125
-```
 
 ## Создатель
 

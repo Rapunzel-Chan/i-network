@@ -41,7 +41,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "e_network",
-    "drf_spectacular",
+    # "drf_spectacular",
+    "drf_yasg",
+    "django_filters"
 ]
 
 MIDDLEWARE = [

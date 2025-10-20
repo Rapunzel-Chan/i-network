@@ -14,3 +14,13 @@ class NetworkElementSerializer(serializers.ModelSerializer):
     class Meta:
         model = NetworkElement
         fields = '__all__'
+        swagger_schema_fields = {
+            'description': 'Элемент сети электроники',
+            'properties': {
+                'debt': {
+                    'description': 'Задолженность перед поставщиком',
+                    'readOnly': True
+                }
+            }
+        }
+

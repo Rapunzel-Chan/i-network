@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
 
 from e_network.models import Product, NetworkElement
 
@@ -16,15 +18,16 @@ class NetworkNodeAdmin(admin.ModelAdmin):
 
     def clear_debt(self, request, queryset):
         queryset.update(debt=0)
-
     clear_debt.short_description = 'Очистить задолженность'
 
     def supplier_link(self, obj):
         if obj.supplier:
-            return f'<a href="/admin/network/networknode/{obj.supplier.pk}/change/">{obj.supplier.name}</a>'
+            opts = obj._meta
+            url = reverse('admin:%s_%s_change' % (opts.app_label, obj.supplier._meta.model_name),
+                          args=[obj.supplier.pk])
+            return format_html('<a href="{}">{}</a>', url, obj.supplier.name)
         return 'Нет поставщика'
 
     supplier_link.short_description = 'Поставщик'
-    supplier_link.allow_tags = True
 
 

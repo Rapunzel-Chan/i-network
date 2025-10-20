@@ -2,11 +2,16 @@ from django.db import models
 
 # Create your models here.
 from django.core.validators import MinValueValidator, DecimalValidator
+from rest_framework.exceptions import ValidationError
+
 
 class Product(models.Model):
     name = models.CharField(max_length=100)
     model = models.CharField(max_length=100)
     release_date = models.DateField()
+
+    def __str__(self):
+        return f"{self.name} {self.model}"
 
 class NetworkElement(models.Model):
     LEVEL_CHOICES = [
@@ -31,9 +36,20 @@ class NetworkElement(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def save(self, *args, **kwargs):
+    def clean(self):
         if self.supplier is None:
-            self.level = 0
+            level = 0
         else:
-            self.level = self.supplier.level + 1
+            if self.supplier == self:
+                raise ValidationError("Поставщик не может ссылаться сам на себя.")
+            level = self.supplier.level + 1
+        if level > 2:
+            raise ValidationError("Иерархия поддерживает только 3 уровня: 0, 1, 2.")
+        self.level = level
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
         super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} ({self.get_level_display()})"
