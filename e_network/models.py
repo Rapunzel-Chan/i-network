@@ -1,7 +1,6 @@
-from django.db import models
-
 # Create your models here.
-from django.core.validators import MinValueValidator, DecimalValidator
+from django.core.validators import DecimalValidator, MinValueValidator
+from django.db import models
 from rest_framework.exceptions import ValidationError
 
 
@@ -13,11 +12,12 @@ class Product(models.Model):
     def __str__(self):
         return f"{self.name} {self.model}"
 
+
 class NetworkElement(models.Model):
     LEVEL_CHOICES = [
-        (0, 'Завод'),
-        (1, 'Розничная сеть'),
-        (2, 'Индивидуальный предприниматель'),
+        (0, "Завод"),
+        (1, "Розничная сеть"),
+        (2, "Индивидуальный предприниматель"),
     ]
 
     name = models.CharField(max_length=100)
@@ -27,12 +27,15 @@ class NetworkElement(models.Model):
     city = models.CharField(max_length=50)
     street = models.CharField(max_length=100)
     house_number = models.CharField(max_length=10)
-    products = models.ManyToManyField(Product, related_name='elements')
-    supplier = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True)
+    products = models.ManyToManyField(Product, related_name="elements")
+    supplier = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
     debt = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        validators=[MinValueValidator(0), DecimalValidator(10, 2)]
+        validators=[MinValueValidator(0), DecimalValidator(10, 2)],
+        null=True,
+        blank=True,
+        default=0,
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
