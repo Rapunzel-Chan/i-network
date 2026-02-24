@@ -8,7 +8,19 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "requests (>=2.32.5,<3.0.0)"
+    "requests (>=2.32.5,<3.0.0)",
+    "django (>=5.2.7,<6.0.0)",
+    "djangorestframework (>=3.16.1,<4.0.0)",
+    "python-dotenv (>=1.1.1,<2.0.0)",
+    "drf-spectacular (>=0.28.0,<0.29.0)",
+    "psycopg[binary] (>=3.2.10,<4.0.0)",
+    "djangorestframework-simplejwt (>=5.5.1,<6.0.0)",
+    "django-filter (>=25.2,<26.0)",
+    "django-redis (>=6.0.0,<7.0.0)",
+    "drf-yasg (>=1.21.11,<2.0.0)",
+    "redis (>=6.4.0,<7.0.0)",
+    "mypy (>=1.18.2,<2.0.0)",
+    "django-stubs (>=5.2.7,<6.0.0)"
 ]
 
 
@@ -35,3 +47,14 @@ lint = [
     "black (>=25.9.0,<26.0.0)",
     "isort (>=7.0.0,<8.0.0)"
 ]
+
+[tool.mypy]
+ignore_missing_imports = true
+plugins = ["mypy_django_plugin.main",]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_globals = false
+disable_error_code = ["attr-defined"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
